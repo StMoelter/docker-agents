@@ -1,0 +1,12 @@
+/private/
+/backups/
+node_modules/
+__pycache__/
+*.py[cod]
+.DS_Store
+.env
+.env.*
+*.sqlite*
+*.db
+*.db-*
+.superpowers/

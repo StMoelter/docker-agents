@@ -1,0 +1,17 @@
+{
+  "name": "docker-agents-mcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../tests/test_mcp_configuration.mjs ../tests/test_codex_overrides.mjs"
+  },
+  "dependencies": {
+    "@_davideast/stitch-mcp": "0.9.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@upstash/context7-mcp": "4.7.0",
+    "@zereight/mcp-gitlab": "2.3.26",
+    "chrome-devtools-mcp": "1.13.0",
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.9.1"
+  }
+}

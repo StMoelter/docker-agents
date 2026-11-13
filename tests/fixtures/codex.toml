@@ -1,0 +1,22 @@
+[mcp_servers.chrome-devtools]
+command = "npx"
+args = ["chrome-devtools-mcp@latest"]
+
+[mcp_servers.stitch]
+command = "npx"
+args = ["-y", "@_davideast/stitch-mcp", "proxy"]
+[mcp_servers.stitch.env]
+STITCH_API_KEY = "fixture-key"
+
+[mcp_servers.context7]
+command = "npx"
+args = ["-y", "@upstash/context7-mcp", "--api-key", "fixture-key"]
+
+[mcp_servers.gitlab]
+command = "npx"
+args = ["-y", "@zereight/mcp-gitlab"]
+[mcp_servers.gitlab.env]
+GITLAB_PERSONAL_ACCESS_TOKEN = "fixture-key"
+
+[mcp_servers.linear]
+url = "https://mcp.linear.app/mcp"

@@ -1,0 +1,4 @@
+{
+  // Native Einstellungen bleiben beim Erzeugen der Container-Konfiguration erhalten.
+  "mcp": {"linear": {"type": "remote", "url": "https://mcp.linear.app/mcp"}},
+}
