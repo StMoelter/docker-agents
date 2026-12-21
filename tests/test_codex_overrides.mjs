@@ -22,11 +22,19 @@ command = "not-installed"
 enabled = true
 [plugins."pdf@example"]
 enabled = true
+[marketplaces.openai-bundled]
+source_type = "local"
+source = "/mock/macos/.codex/.tmp/bundled-marketplaces/openai-bundled"
+[marketplaces.example]
+source_type = "local"
+source = "/mock/macos/.codex/custom-catalog"
 [tui]
 theme = "github-light"
 `;
     await writeFile(path, content);
-    const result = spawnSync(process.execPath, [script.pathname, path], {encoding: 'utf8'});
+    const result = spawnSync(process.execPath, [script.pathname, path], {
+      encoding: 'utf8', env: {...process.env, AGENT_CODEX_SHARED_HOME: '/mock/macos/.codex', CODEX_HOME: '/mock/docker'},
+    });
     assert.equal(result.status, 0, result.stderr);
     const args = result.stdout.split('\0').filter(Boolean);
     const overrides = {};
@@ -40,6 +48,8 @@ theme = "github-light"
     assert.equal(overrides['mcp_servers.other.enabled'], false);
     assert.equal(overrides['plugins.browser@openai-bundled.enabled'], false);
     assert.equal(overrides['plugins.pdf@example.enabled'], undefined);
+    assert.equal(overrides['marketplaces.openai-bundled.source'], '/mock/docker/.tmp/bundled-marketplaces/openai-bundled');
+    assert.equal(overrides['marketplaces.example.source'], undefined);
     assert.equal(overrides['mcp_servers.context7.command'], '/opt/docker-agents/mcp/node_modules/.bin/context7-mcp');
     assert.deepEqual(overrides['mcp_servers.context7.args'], ['--api-key', 'fixture-key']);
     assert.ok(overrides['mcp_servers.chrome-devtools.args'].includes('--executablePath=/usr/bin/chromium'));

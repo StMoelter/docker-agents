@@ -26,13 +26,13 @@ Der Installer führt den Konfigurationsgenerator ohne Netzwerk als Operator im n
 
 Codex verwendet die schreibbar eingebundene native `~/.codex/config.toml`. `mcp/codex-overrides.mjs` liest sie bei jedem Start, verwendet den bestehenden Konfigurationsgenerator und übergibt nur die Linux-Anpassungen als `-c`-Optionen. Die TOML-Werte werden mit der vorhandenen Bibliothek `smol-toml` serialisiert. Die Argumente werden über eine private temporäre Datei ohne Shell-Auswertung gelesen; diese wird vor dem Agentenstart entfernt. Nicht verfügbare native MCP-Server und macOS-App-Plugins sind für diesen Aufruf deaktiviert. Persönliche Einstellungen werden weder kopiert noch überschrieben. Die CLI zerlegt Konfigurationspfade an Punkten; betroffene Server- oder Plugin-Namen mit Punkten werden deshalb mit einer allgemeinen Fehlermeldung abgewiesen. Lokale MCP-Befehle verwenden direkt die Programme unter `/opt/docker-agents/mcp/node_modules/.bin`.
 
-Codex übernimmt Änderungen der nativen MCP-Konfiguration und Schlüsselwechsel bei seinem nächsten Start. Die vom Installer erzeugte Datei `private/codex.toml` bleibt eine Prüfkopie und überlagert die gemeinsame Konfiguration nicht. OpenCode verwendet weiterhin `private/opencode.json` als schreibgeschützte Einzeldatei; nach Änderungen seines MCP-Bestands oder gemeinsam verwendeter Schlüssel `./install.sh` erneut ausführen. Schreibende OpenCode-Konfigurationsbefehle nativ ausführen. Änderungen von Sitzungen und Anmeldungen bleiben möglich.
+Codex übernimmt Änderungen der nativen MCP-Konfiguration und Schlüsselwechsel bei seinem nächsten Start. Die vom Installer erzeugte Datei `private/codex.toml` bleibt eine Prüfkopie und überlagert die gemeinsame Konfiguration nicht. OpenCode verwendet weiterhin `private/opencode.json` als schreibgeschützte Einzeldatei; nach Änderungen seines MCP-Bestands oder gemeinsam verwendeter Schlüssel `./install.sh` erneut ausführen. Schreibende OpenCode-Konfigurationsbefehle nativ ausführen. Modellvorgaben werden bei jedem Start aus der nativen Konfiguration aktualisiert. OpenCode-Anmeldungen auf dem Mac verwalten.
 
 ## Anmeldung erhalten
 
 API-Schlüssel und GitLab-Zugriffstoken werden aus der nativen Codex-Konfiguration in die privaten Kopien übernommen. Sie sind nicht Teil des Images. Schlüssel niemals in Befehlsausgaben, Prüfberichten oder Screenshots veröffentlichen.
 
-Codex verwendet im Container ausdrücklich `cli_auth_credentials_store = "file"` und `mcp_oauth_credentials_store = "file"`. Seine Agentenanmeldung liegt in `~/.codex/auth.json`, die MCP-OAuth-Anmeldung in `~/.codex/.credentials.json`. OpenCode verwendet seine vorhandenen Dateien `~/.local/share/opencode/auth.json` und `~/.local/share/opencode/mcp-auth.json`. Alle vier Pfade liegen außerhalb des flüchtigen Containers.
+Codex verwendet im Container ausdrücklich `cli_auth_credentials_store = "file"` und `mcp_oauth_credentials_store = "file"`. Seine Agentenanmeldung liegt in `~/.codex/auth.json`, die MCP-OAuth-Anmeldung in `~/.codex/.credentials.json`. OpenCode 2 übernimmt beim Start die Einträge der nativen Tabelle `credential` in das jeweilige Docker-Volume. Die alten OpenCode-Anmeldedateien sind dort nicht eingebunden. Die separate Prüfung mit `tests/test_mcp_live.sh` verwendet weiterhin die ältere MCP-Datei und belegt keine Anmeldung im neuen Volume.
 
 Eine ausschließlich im macOS-Schlüsselbund gespeicherte Codex-MCP-Anmeldung steht Linux nicht zur Verfügung. Für Linear einmalig auf dem Mac ausführen:
 
@@ -43,7 +43,7 @@ opencode mcp auth linear
 
 Die Freigabe jeweils im Browser abschließen. Die Rückleitung erfolgt an den Mac, nicht an einen Container; zusätzliche Portfreigaben sind nicht nötig. Danach verwenden neue Container dieselben Dateien. Codex und OpenCode behalten getrennte OAuth-Anmeldungen; ihre Token werden nicht ineinander umgewandelt. Beide MCP-Anmeldedateien müssen Modus `0600` besitzen.
 
-Ein Containerwechsel verlangt keine neue Anmeldung. Widerrufene oder nicht mehr erneuerbare Anbieterzugänge müssen erneut freigegeben werden. Gleichzeitige Änderungen derselben Anmeldedatei sind nicht gesondert abgenommen.
+Ein Containerwechsel verlangt keine neue Anmeldung. Für die gemeinsame Abmeldung auf dem Mac `codex logout` oder `codex mcp logout SERVER` verwenden. `dcodex` bindet `.credentials.json` beim Start als Datei ein und legt bei Bedarf einen leeren Speicher mit Modus `0600` an. Nach dem Ersetzen oder Entfernen der Datei auf dem Mac einen neuen Container starten. Widerrufene oder nicht mehr erneuerbare Anbieterzugänge müssen erneut freigegeben werden. Gleichzeitige Änderungen derselben Anmeldedatei sind nicht gesondert abgenommen.
 
 ## Eigener Browser
 

@@ -24,6 +24,9 @@ services:
       COLORTERM: ${COLORTERM-}
       TERM_PROGRAM: ${TERM_PROGRAM-}
       TERM_PROGRAM_VERSION: ${TERM_PROGRAM_VERSION-}
+    tmpfs:
+      - ${AGENT_HOST_HOME}/.local/share/opencode:uid=${AGENT_UID},gid=${AGENT_GID},mode=0700
+      - ${AGENT_HOST_HOME}/.local/state/opencode:uid=${AGENT_UID},gid=${AGENT_GID},mode=0700
     volumes:
       - type: bind
         source: ${AGENT_WORKDIR}
@@ -42,17 +45,13 @@ services:
         target: ${AGENT_HOST_HOME}/.config/opencode
         bind: {create_host_path: false}
       - type: bind
-        source: ${AGENT_HOST_HOME}/.local/share/opencode
-        target: ${AGENT_HOST_HOME}/.local/share/opencode
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${AGENT_HOST_HOME}/.local/state/opencode
-        target: ${AGENT_HOST_HOME}/.local/state/opencode
-        bind: {create_host_path: false}
-      - type: bind
         source: ${AGENT_HOST_HOME}/.local/share/docker-agents/private/opencode.json
         target: ${AGENT_HOST_HOME}/.config/opencode/opencode.jsonc
         read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${AGENT_HOST_HOME}/.local/share/docker-agents/private/ssh
+        target: ${AGENT_HOST_HOME}/.ssh
         bind: {create_host_path: false}
       - type: bind
         source: ${AGENT_DOCKER_SOCKET:?}
@@ -62,11 +61,28 @@ services:
       - npm-cache:/opt/agent-state/npm
       - opencode-cache:${AGENT_HOST_HOME}/.cache/opencode
       - opencode-modules:${AGENT_HOST_HOME}/.config/opencode/node_modules
+  codex:
+    extends:
+      service: agent
+    environment:
+      CODEX_HOME: /opt/agent-state/codex
+      CODEX_SQLITE_HOME: /opt/agent-state/codex/sqlite
+      AGENT_CODEX_SHARED_HOME: ${AGENT_HOST_HOME}/.codex
+    volumes:
+      - type: volume
+        source: codex-home
+        target: /opt/agent-state/codex
+        volume: {nocopy: true}
+      - type: bind
+        source: ${AGENT_HOST_HOME}/.codex/.credentials.json
+        target: /opt/agent-state/codex/.credentials.json
+        bind: {create_host_path: false}
     tmpfs:
-      - ${AGENT_HOST_HOME}/.codex/tmp:uid=${AGENT_UID},gid=${AGENT_GID}
-      - ${AGENT_HOST_HOME}/.codex/.tmp:uid=${AGENT_UID},gid=${AGENT_GID}
-      - ${AGENT_HOST_HOME}/.codex/ipc:uid=${AGENT_UID},gid=${AGENT_GID}
+      - /opt/agent-state/codex/tmp:uid=${AGENT_UID},gid=${AGENT_GID}
+      - /opt/agent-state/codex/.tmp:uid=${AGENT_UID},gid=${AGENT_GID}
+      - /opt/agent-state/codex/ipc:uid=${AGENT_UID},gid=${AGENT_GID}
 volumes:
+  codex-home:
   docker-config:
   npm-cache:
   opencode-cache:

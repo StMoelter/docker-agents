@@ -1,0 +1,15 @@
+services:
+  agent:
+    network_mode: "container:${DOCODE_SIDECAR:?}"
+    logging:
+      driver: "none"
+  tailscale:
+    image: tailscale/tailscale:v1.98.4
+    entrypoint: ["tailscaled", "--tun=userspace-networking", "--statedir=/var/lib/tailscale", "--socket=/tmp/tailscaled.sock", "--no-logs-no-support"]
+    logging:
+      driver: "none"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+volumes:
+  tailscale-state:
+    name: docker-agents_tailscale-${DOCODE_PROJECT:?}
