@@ -105,7 +105,7 @@ test "$(stat -c %a "$HOME/.ssh")" = 755
 test ! -e "$HOME/.ssh/id_ed25519"
 rm "${key%/*}"
 mv "$target/private/ssh.saved" "${key%/*}"
-for file in README.md docs/mcp.md docs/verification.md docs/architecture.md docs/recovery.md tests/test_installation.sh; do
+for file in LICENSE README.md docs/mcp.md docs/verification.md docs/architecture.md docs/recovery.md tests/test_installation.sh; do
   test -f "$target/$file" || { printf "Installierte Datei fehlt: %s\n" "$file" >&2; exit 1; }
   cmp "/source/$file" "$target/$file"
 done

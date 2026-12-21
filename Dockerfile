@@ -16,6 +16,7 @@ ARG CODEX_VERSION=0.171.0
 ARG OPENCODE_VERSION=2.4.1
 RUN npm install --global --omit=dev "@openai/codex@${CODEX_VERSION}" "@opencode/cli@${OPENCODE_VERSION}" \
     && npm cache clean --force
+COPY LICENSE /opt/docker-agents/LICENSE
 ENV LANG=C.UTF-8 SHELL=/bin/bash
 ENTRYPOINT ["/usr/local/bin/agent-entrypoint"]
 CMD ["bash"]

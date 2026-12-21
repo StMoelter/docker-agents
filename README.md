@@ -1,16 +1,27 @@
 # Codex und OpenCode mit Docker
 
+> [!IMPORTANT]
+> **KI-Hinweis**
+>
+> Die OpenAI-Modelle **GPT-6.2 und GPT-6.3** haben den gesamten projektspezifischen Code, alle Tests und Konfigurationen sowie die Dokumentation generiert. [StMoelter](https://github.com/StMoelter) hat die Anforderungen vorgegeben und entscheidet über die Veröffentlichung. Abhängigkeiten und der MIT-Lizenztext stammen aus anderen Quellen.
+
 `dcodex` und `docode` starten je einen temporären Container aus demselben Image. `dcodex` speichert seine Sitzungen dauerhaft in einem Docker-Volume. OpenCode trennt seine Docker-Sitzungen nach Startverzeichnis und verwendet die Skills und Modellvorgaben des Mac. Ein laufendes Docker Desktop ist Voraussetzung. Diese Umgebung ist unabhängig von Entwicklungsprojekten.
 
 ## Quellprojekt und Dokumentation
 
-`~/workspace/docker-agents` ist das maßgebliche lokale Git-Repository. Änderungen erfolgen hier; anschließend übernimmt `./install.sh` den geprüften Stand nach `~/.local/share/docker-agents`. Ein Remote ist nicht eingerichtet. Die Kopien im Installationsverzeichnis dienen der Bedienung und werden dort nicht unabhängig gepflegt.
+`~/workspace/docker-agents` ist das maßgebliche lokale Git-Repository. Änderungen erfolgen hier; anschließend übernimmt `./install.sh` den geprüften Stand nach `~/.local/share/docker-agents`. Das öffentliche Repository liegt auf [GitHub](https://github.com/StMoelter/docker-agents). Die Kopien im Installationsverzeichnis dienen der Bedienung und werden dort nicht unabhängig gepflegt.
 
 - Die Arbeitsregeln in `AGENTS.md` gelten für Änderungen im Quellprojekt; die Datei wird nicht installiert.
 - [Architektur und Datenablagen](docs/architecture.md) beschreiben Prozessmodell, Konfiguration und Grenzen.
 - [MCP-Konfiguration](docs/mcp.md) beschreibt Installation und Anmeldung der MCP-Server.
 - [Prüfnachweise](docs/verification.md) unterscheiden erfolgreiche Tests, historische Ergebnisse und offene Abnahmen.
 - [Codex-Datenbanken wiederherstellen](docs/recovery.md) beschreibt das separat gestartete Wartungswerkzeug mit Sicherung, Übernahme und Rücknahme.
+
+## Lizenz
+
+StMoelter stellt die eigenen Projektdateien unter der [MIT-Lizenz](LICENSE) bereit, soweit daran Rechte bestehen. Bei Weitergabe von Kopien oder wesentlichen Teilen den Copyright- und Lizenzhinweis beibehalten.
+
+Das Repository enthält die Bauanleitung für das Agenten-Image. Für Basis-Images, installierte Programme, [MCP-Abhängigkeiten](mcp/package-lock.json) und den separaten Tailscale-Container gelten die jeweiligen Lizenzen. Wer fertige Images weitergibt, muss die enthaltenen Versionen gesondert prüfen und gegebenenfalls Lizenztexte, Urhebervermerke und den zugehörigen Quellcode bereitstellen.
 
 ## Installation und Start
 

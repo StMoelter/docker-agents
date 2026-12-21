@@ -2,6 +2,14 @@
 
 Host: Intel-Mac mit Docker Desktop, Operator-UID 501. Keine Anbieteranfragen für die Tests ausgeführt. Die Prüfungen sind nach Datum aufgeführt.
 
+## Öffentliche Quellen und Lizenz am 21. Dezember 2026
+
+Gitleaks 8.24.3 meldete in den beiden ursprünglichen Commits keine Geheimnisse. Die gesonderte Prüfung ergab personenbezogene Git-Metadaten, einen lokalen Benutzerpfad und Angaben zu privaten Sicherungen, Konfigurationsprüfsummen und Sitzungsbeständen. Die bereinigten Fassungen verwenden die GitHub-Noreply-Adresse und verallgemeinern diese Angaben. Bereits verbreitete Kopien können frühere Inhalte enthalten.
+
+Die Sperrdatei enthält 370 Abhängigkeitseinträge mit Lizenzangaben. Die direkt importierten Parser `jsonc-parser` und `smol-toml` weisen MIT und BSD-3-Clause aus. Im lokalen Image meldeten die Paketdateien für Codex 0.179.0 Apache-2.0 und für OpenCode 2.6.4 MIT. Das ist keine vollständige Lizenzprüfung aller Image-Bestandteile.
+
+Shellsyntax und isolierter Installer einschließlich Dateivergleich der Lizenz bestanden. Ein ungetaggter Offline-Testbuild auf dem lokalen Agenten-Image bestätigte die Übernahme von `LICENSE` aus dem gefilterten Baukontext nach `/opt/docker-agents/LICENSE`. Das vollständige Agenten-Image wurde nicht neu gebaut.
+
 ## Tailscale-Sidecar am 21. Dezember 2026
 
 Shellsyntax und 72 Python-Tests bestanden. Die Pseudoterminaltests simulieren Anmeldung, DNS- und HTTPS-Prüfung, Serve, Kopplung, Sitzungsargumente, parallele Projekte, Namenskonflikt, Fehler und SIGTERM. Lokale Starts und OpenTunnel verwenden weiterhin nur die reguläre Compose-Datei.
