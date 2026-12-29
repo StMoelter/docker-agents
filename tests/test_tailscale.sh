@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-export AGENT_HOST_HOME=/tmp/home AGENT_WORKDIR=/tmp/project AGENT_UID=1000 AGENT_GID=1000
+export DOCODE_ENV=/tmp/fake.env AGENT_WORKDIR=/tmp/project AGENT_UID=1000 AGENT_GID=1000
 DOCODE_PROJECT="$(uuidgen | tr -d - | cut -c1-24 | tr A-F a-f)"
 export AGENT_DOCKER_SOCKET=/tmp/fake.sock DOCODE_PROJECT
 export DOCODE_SIDECAR="smoke-$DOCODE_PROJECT"
@@ -13,7 +13,7 @@ services:
   agent:
     entrypoint: ["bash", "-ec"]
     volumes: !reset []
-    tmpfs: !reset []
+
 YAML
 compose() {
   docker compose --env-file /dev/null -p "$DOCODE_SIDECAR" -f compose.yaml -f compose.tailscale.yaml -f "$workspace/offline.yaml" "$@"
@@ -40,6 +40,7 @@ id="$(compose run --rm --no-deps -d --name "$DOCODE_SIDECAR" tailscale)"
 docker exec "$id" test -f /var/lib/tailscale/test-marker
 namespace="$(docker exec "$id" readlink /proc/self/ns/net)"
 compose run --rm --no-deps -T -e EXPECTED="$namespace" agent '
+export HOME=/tmp/offline
 test "$(readlink /proc/self/ns/net)" = "$EXPECTED"
 opencode service set hostname 127.0.0.1
 opencode service set port 4096

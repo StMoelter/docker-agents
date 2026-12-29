@@ -1,48 +1,14 @@
 #!/bin/bash
 set -euo pipefail
-fail() { printf 'docker-agents: %s\n' "$*" >&2; exit 1; }
-case "${0##*/}" in
-  dcodex) agent=codex; service=codex ;;
-  docode) agent=opencode; service=agent ;;
-  *) fail 'Über dcodex oder docode starten.' ;;
-esac
-# Apple Terminal stellt RGB-Farben in Herdr falsch dar.
-if [ "${TERM_PROGRAM:-}" = herdr ]; then
-  export COLORTERM=
-fi
-export AGENT_HOST_HOME="$HOME"
-export AGENT_WORKDIR="${PWD:-$(pwd -P)}"
-export AGENT_UID="$(id -u)" AGENT_GID="$(id -g)"
-[ "$AGENT_UID" != 0 ] || fail 'Start als root ist nicht unterstützt. Ohne sudo als Operator starten.'
-base="$HOME/.local/share/docker-agents"
-[ -f "$base/compose.yaml" ] || fail "Installation fehlt: $base"
-if [ "$agent" = codex ] && [ "$#" -eq 1 ] && [ "$1" = --update ]; then
-  [ "$(uname -s)" = Darwin ] || fail 'Die Aktualisierung per --update ist nur auf macOS verfügbar.'
-  launchctl kickstart "gui/$AGENT_UID/local.docker-agents.update"
-  printf 'Updateprüfung gestartet. Das Ergebnis steht nach Abschluss in %s.\n' "$base/update-status.txt"
-  exit 0
-fi
-if [ "$agent" = codex ]; then
-  case "${1:-}:${2:-}" in
-    logout:*|mcp:logout)
-      help=false
-      for argument in "$@"; do
-        case "$argument" in
-          -h|--help) help=true; break ;;
-          --) break ;;
-        esac
-      done
-      "$help" || fail 'Zum Abmelden der gemeinsamen Anmeldung codex direkt auf dem Mac aufrufen.'
-      ;;
-  esac
-fi
-for configuration in opencode.json; do
-  [ -r "$base/private/$configuration" ] || fail 'Private MCP-Konfiguration fehlt. Image bauen und install.sh ausführen.'
-done
-[ "$agent" != codex ] || [ -r "$HOME/.codex/config.toml" ] || fail 'Codex-Konfiguration fehlt oder ist nicht lesbar.'
-for directory in .codex .agents .config/opencode; do
-  [ -d "$HOME/$directory" ] && [ -w "$HOME/$directory" ] || fail "Verzeichnis fehlt oder ist nicht schreibbar: $HOME/$directory"
-done
+fail() { printf 'docode: %s\n' "$*" >&2; exit 1; }
+base="$HOME/.local/share/docode-standalone"
+export AGENT_UID="$(id -u)" AGENT_GID="$(id -g)" AGENT_WORKDIR="$(pwd -P)"
+[ "$AGENT_UID" != 0 ] || fail 'Ohne sudo starten.'
+IFS= read -r DOCODE_ENV < "$base/env-path"
+export DOCODE_ENV
+[ -f "$DOCODE_ENV" ] && [ ! -L "$DOCODE_ENV" ] && [ -r "$DOCODE_ENV" ] || fail 'Private .env fehlt.'
+chmod 600 "$DOCODE_ENV"
+case "$DOCODE_ENV" in "$AGENT_WORKDIR"/*) fail 'Projekt außerhalb des Verzeichnisses mit der privaten .env wählen.' ;; esac
 if [ -n "${DOCKER_HOST:-}" ]; then
   endpoint="$DOCKER_HOST"
 elif [ -n "${DOCKER_CONTEXT:-}" ]; then
@@ -50,74 +16,48 @@ elif [ -n "${DOCKER_CONTEXT:-}" ]; then
 else
   endpoint="$(docker context inspect --format '{{.Endpoints.docker.Host}}')"
 fi
-case "$endpoint" in unix://*) export AGENT_DOCKER_SOCKET="${endpoint#unix://}" ;; *) fail 'Ein lokaler Docker-Kontext mit Unix-Socket ist erforderlich.' ;; esac
-docker info --format '{{.OSType}}' >/dev/null || fail 'Docker Desktop ist nicht erreichbar.'
-if [ "$agent" = codex ]; then
-  /usr/bin/python3 -B "$base/updates/storage.py"
-  credentials="$HOME/.codex/.credentials.json"
-  if [ ! -e "$credentials" ] && [ ! -L "$credentials" ]; then
-    (
-      umask 077
-      temporary="$(mktemp "$HOME/.codex/.docker-credentials.XXXXXX")" || exit 1
-      trap 'rm -f -- "$temporary"' EXIT
-      printf '{}\n' > "$temporary" || exit 1
-      ln -n "$temporary" "$credentials" 2>/dev/null || [ -f "$credentials" ]
-    ) || fail 'Der gemeinsame MCP-Anmeldespeicher konnte nicht angelegt werden.'
-  fi
-  [ -f "$credentials" ] && [ ! -L "$credentials" ] && [ -r "$credentials" ] && [ -w "$credentials" ] \
-    || fail 'Der gemeinsame MCP-Anmeldespeicher muss eine lesbare und beschreibbare reguläre Datei sein.'
+case "$endpoint" in unix://*) export AGENT_DOCKER_SOCKET="${endpoint#unix://}" ;; *) fail 'Lokaler Docker-Socket erforderlich.' ;; esac
+unset COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_PATH_SEPARATOR COMPOSE_PROJECT_DIRECTORY
+[ "${TERM_PROGRAM:-}" != herdr ] || export COLORTERM=
+project="$(printf %s "$AGENT_WORKDIR" | shasum -a 256 | cut -c1-24)"
+export DOCODE_PROJECT="$project"
+compose=(docker compose --env-file /dev/null -p "docode-standalone-$project" -f "$base/compose.yaml")
+if [ "${1:-}" != --tailscale ]; then
+  case "${1:-}" in --remote|--attach) fail 'Für den mobilen Zugriff docode --tailscale verwenden.' ;; esac
+  tty=--interactive
+  if [ ! -t 0 ] || [ ! -t 1 ]; then tty=-T; fi
+  exec "${compose[@]}" run --rm --no-deps "$tty" agent opencode "$@"
 fi
-# Die Host-Projektumgebung darf den unabhängigen Agentenstart nicht konfigurieren.
-unset COMPOSE_FILE COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPOSE_ENV_FILES COMPOSE_PATH_SEPARATOR COMPOSE_PROJECT_DIRECTORY
-run_options=(--interactive)
-if [ ! -t 0 ] || [ ! -t 1 ]; then run_options=(-T); fi
-if [ "$agent" = opencode ]; then
-  if [ "${1:-}" = --remote ] || [ "${1:-}" = --tailscale ]; then
-    mode="$1"
-    shift
-    case "$#:${1:-}" in
-      0:|1:--continue|1:-c) ;;
-      2:--session|2:-s) [ -n "$2" ] || fail 'Sitzungs-ID fehlt.' ;;
-      *) fail "Aufruf: docode $mode [--continue | --session ID]" ;;
-    esac
-    [ -t 0 ] && [ -t 1 ] || fail "docode $mode benötigt ein interaktives Terminal."
-    # Der normale Einstieg würde die Oberfläche mit einem eigenen Server starten.
-    agent=bash
-    set -- -ec '
-      shared="$XDG_CONFIG_HOME/opencode"
-      XDG_CONFIG_HOME="$(mktemp -d)"
-      export XDG_CONFIG_HOME
-      mkdir "$XDG_CONFIG_HOME/opencode"
-      for item in "$shared"/*; do
-        [ -e "$item" ] || continue
-        [ "${item##*/}" != service.json ] || continue
-        ln -s "$item" "$XDG_CONFIG_HOME/opencode/"
-      done
-      if [ "$1" = --tailscale ]; then
-        opencode service set hostname 127.0.0.1
-        opencode service set port 4096
-        opencode pair --url "$DOCODE_URL" 2>&1
-      else
-        opencode pair --remote
-        # OpenCode 2.6.4 meldet auch bei abgelehnter Freigabe Erfolg.
-        [ "$(opencode service get remote)" = true ] || exit 1
-      fi
-      shift
-      read -r -p "QR-Code mit OpenCode Mobile scannen, dann Enter drücken. "
-      exec opencode --auto "$@"
-    ' docode "$mode" "$@"
-  fi
-  volume="$(/usr/bin/python3 -B "$base/opencode_state.py")"
-  state=/opt/agent-state/opencode
-  run_options+=(--volume "$volume:$state" -e "XDG_DATA_HOME=$state" -e "XDG_STATE_HOME=$state/state")
-  model="$HOME/.local/state/opencode/model.json"
-  if [ -f "$model" ]; then run_options+=(--volume "$model:$state/state/opencode/model.json"); fi
-fi
-marketplace="$HOME/.codex/.tmp/bundled-marketplaces"
-if [ "$agent" = codex ] && [ -d "$marketplace" ]; then
-  run_options+=(--volume "$marketplace:/opt/agent-state/codex/.tmp/bundled-marketplaces:ro")
-fi
-if [ "${mode:-}" = --tailscale ] && [ "$agent" = bash ]; then
-  exec /usr/bin/python3 -B "$base/tailscale_sidecar.py" "${volume##*-}" "${run_options[@]}" "$service" "$agent" "$@"
-fi
-exec docker compose --env-file /dev/null -f "$base/compose.yaml" -p docker-agents run --rm --no-deps "${run_options[@]}" "$service" "$agent" "$@"
+[ "$#" = 1 ] && [ -t 0 ] && [ -t 1 ] || fail 'docode --tailscale allein im interaktiven Terminal starten.'
+export DOCODE_SIDECAR="docode-standalone-ts-$project"
+invocation="$(uuidgen)"
+label="docode.invocation=$invocation"
+compose+=(-f "$base/compose.tailscale.yaml" run --rm --no-deps --label "$label")
+cleanup() {
+  trap '' HUP INT TERM
+  local ids
+  ids="$(docker ps -aq --filter "label=$label")" || return
+  if [ -n "$ids" ]; then docker rm -f $ids >/dev/null || echo 'Eigene Container prüfen.' >&2; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+id="$("${compose[@]}" -d --name "$DOCODE_SIDECAR" tailscale)" || fail 'Tailscale-Start fehlgeschlagen. Läuft das Projekt bereits?'
+export DOCODE_SIDECAR="$id"
+docker exec "$id" sh -ec 'for i in $(seq 20); do test ! -S /tmp/tailscaled.sock || exit 0; sleep 1; done; exit 1' || fail 'Tailscale ist nicht bereit.'
+ts=(docker exec "$id" tailscale --socket=/tmp/tailscaled.sock)
+"${ts[@]}" up --accept-dns=false --hostname="docode-${project:0:8}" 2>&1
+domain="$("${ts[@]}" status --json | docker run --rm -i --network none --entrypoint node docker-agents-opencode:standalone -e '
+  let status;
+  try { status = JSON.parse(require("fs").readFileSync(0)); } catch { process.exit(1); }
+  const domain = status.Self?.DNSName?.replace(/\.$/, "");
+  if (status.BackendState !== "Running" || !status.CurrentTailnet?.MagicDNSEnabled ||
+      !domain || !/^[a-zA-Z0-9.-]+$/.test(domain) || !status.CertDomains?.includes(domain)) process.exit(1);
+  process.stdout.write(domain);
+')" || fail 'Tailscale-Anmeldung, MagicDNS und HTTPS-Zertifikate prüfen.'
+"${ts[@]}" serve --bg --yes http://127.0.0.1:4096 >/dev/null || fail 'Tailscale Serve konnte nicht starten.'
+export DOCODE_URL="https://$domain"
+exec 3<&0
+"${compose[@]}" -e DOCODE_URL agent mobile <&3 3<&- &
+wait "$!"

@@ -1,89 +1,35 @@
-name: docker-agents
 services:
   agent:
-    image: docker-agents:local
-    build: .
+    image: docker-agents-opencode:standalone
     init: true
-    stdin_open: true
-    tty: true
-    working_dir: ${AGENT_WORKDIR:?Über dcodex oder docode starten}
+    working_dir: ${AGENT_WORKDIR:?}
+    logging:
+      driver: "none"
     environment:
-      HOME: ${AGENT_HOST_HOME:?}
-      CODEX_HOME: ${AGENT_HOST_HOME}/.codex
-      XDG_CONFIG_HOME: ${AGENT_HOST_HOME}/.config
-      XDG_DATA_HOME: ${AGENT_HOST_HOME}/.local/share
-      XDG_STATE_HOME: ${AGENT_HOST_HOME}/.local/state
-      XDG_CACHE_HOME: ${AGENT_HOST_HOME}/.cache
-      DOCKER_HOST: unix:///var/run/docker.sock
-      DOCKER_CONFIG: /opt/agent-state/docker
-      OPENCODE_DISABLE_AUTOUPDATE: "true"
-      npm_config_cache: /opt/agent-state/npm
+      HOME: /opt/docode
       AGENT_UID: ${AGENT_UID:?}
       AGENT_GID: ${AGENT_GID:?}
       TERM: ${TERM:-xterm-256color}
       COLORTERM: ${COLORTERM-}
       TERM_PROGRAM: ${TERM_PROGRAM-}
       TERM_PROGRAM_VERSION: ${TERM_PROGRAM_VERSION-}
-    tmpfs:
-      - ${AGENT_HOST_HOME}/.local/share/opencode:uid=${AGENT_UID},gid=${AGENT_GID},mode=0700
-      - ${AGENT_HOST_HOME}/.local/state/opencode:uid=${AGENT_UID},gid=${AGENT_GID},mode=0700
+      OPENCODE_DISABLE_AUTOUPDATE: "true"
+      DOCKER_HOST: unix:///var/run/docker.sock
     volumes:
+      - home:/opt/docode
       - type: bind
-        source: ${AGENT_WORKDIR}
-        target: ${AGENT_WORKDIR}
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${AGENT_HOST_HOME}/.codex
-        target: ${AGENT_HOST_HOME}/.codex
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${AGENT_HOST_HOME}/.agents
-        target: ${AGENT_HOST_HOME}/.agents
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${AGENT_HOST_HOME}/.config/opencode
-        target: ${AGENT_HOST_HOME}/.config/opencode
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${AGENT_HOST_HOME}/.local/share/docker-agents/private/opencode.json
-        target: ${AGENT_HOST_HOME}/.config/opencode/opencode.jsonc
-        read_only: true
-        bind: {create_host_path: false}
-      - type: bind
-        source: ${AGENT_HOST_HOME}/.local/share/docker-agents/private/ssh
-        target: ${AGENT_HOST_HOME}/.ssh
+        source: ${AGENT_WORKDIR:?}
+        target: ${AGENT_WORKDIR:?}
         bind: {create_host_path: false}
       - type: bind
         source: ${AGENT_DOCKER_SOCKET:?}
         target: /var/run/docker.sock
         bind: {create_host_path: false}
-      - docker-config:/opt/agent-state/docker
-      - npm-cache:/opt/agent-state/npm
-      - opencode-cache:${AGENT_HOST_HOME}/.cache/opencode
-      - opencode-modules:${AGENT_HOST_HOME}/.config/opencode/node_modules
-  codex:
-    extends:
-      service: agent
-    environment:
-      CODEX_HOME: /opt/agent-state/codex
-      CODEX_SQLITE_HOME: /opt/agent-state/codex/sqlite
-      AGENT_CODEX_SHARED_HOME: ${AGENT_HOST_HOME}/.codex
-    volumes:
-      - type: volume
-        source: codex-home
-        target: /opt/agent-state/codex
-        volume: {nocopy: true}
       - type: bind
-        source: ${AGENT_HOST_HOME}/.codex/.credentials.json
-        target: /opt/agent-state/codex/.credentials.json
+        source: ${DOCODE_ENV:?}
+        target: /run/mcp.env
+        read_only: true
         bind: {create_host_path: false}
-    tmpfs:
-      - /opt/agent-state/codex/tmp:uid=${AGENT_UID},gid=${AGENT_GID}
-      - /opt/agent-state/codex/.tmp:uid=${AGENT_UID},gid=${AGENT_GID}
-      - /opt/agent-state/codex/ipc:uid=${AGENT_UID},gid=${AGENT_GID}
 volumes:
-  codex-home:
-  docker-config:
-  npm-cache:
-  opencode-cache:
-  opencode-modules:
+  home:
+    name: docode-standalone_home-${DOCODE_PROJECT:?}

@@ -8,13 +8,11 @@ COPY mcp/package.json mcp/package-lock.json /opt/docker-agents/mcp/
 RUN cd /opt/docker-agents/mcp && npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
     && npm cache clean --force
 COPY mcp/configuration.mjs /opt/docker-agents/mcp/configuration.mjs
-COPY mcp/codex-overrides.mjs /opt/docker-agents/mcp/codex-overrides.mjs
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/ /usr/local/libexec/docker/cli-plugins/
 COPY --chmod=755 entrypoint.sh /usr/local/bin/agent-entrypoint
-ARG CODEX_VERSION=0.171.0
-ARG OPENCODE_VERSION=2.4.1
-RUN npm install --global --omit=dev "@openai/codex@${CODEX_VERSION}" "@opencode/cli@${OPENCODE_VERSION}" \
+ARG OPENCODE_VERSION=2.6.4
+RUN npm install --global --omit=dev "@opencode/cli@${OPENCODE_VERSION}" \
     && npm cache clean --force
 COPY LICENSE /opt/docker-agents/LICENSE
 ENV LANG=C.UTF-8 SHELL=/bin/bash

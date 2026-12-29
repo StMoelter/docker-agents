@@ -12,4 +12,4 @@ services:
       - tailscale-state:/var/lib/tailscale
 volumes:
   tailscale-state:
-    name: docker-agents_tailscale-${DOCODE_PROJECT:?}
+    name: docode-standalone_tailscale-${DOCODE_PROJECT:?}
