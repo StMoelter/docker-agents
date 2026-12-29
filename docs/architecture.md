@@ -16,3 +16,7 @@ Der Start nutzt einen lokalen Docker-Unix-Socket. Das Einstiegsskript richtet di
 Für den mobilen Start reserviert der Wrapper einen Tailscale-Container pro Projekt. Nach der Anmeldung prüft ein kurzlebiger netzloser Node-Container den Verbindungsstatus, MagicDNS und die Zertifikatsdomain. Tailscale Serve leitet HTTPS im Tailnet auf 127.0.0.1:4096 im gemeinsamen Netzwerk-Namespace weiter. Compose veröffentlicht keine Hostports. Die Kopplung verwendet die HTTPS-Adresse des Projektgeräts. Docker-Logging ist für beide Dienste ausgeschaltet.
 
 Der Wrapper kennzeichnet die Container mit einer Aufruf-ID. Bei regulärem Ende oder abgefangenen Signalen bereinigt er eigene Container. Nach einem harten Abbruch können Container zurückbleiben. Bei einem blockierten Zweitstart mit `docker ps -a` prüfen, ob der erste Aufruf noch läuft. Keine laufenden Agenten anderer Aufrufe entfernen.
+
+Für `docode --attach` sucht der Wrapper nach laufenden Agenten des Compose-Projekts mit Aufruf-ID und Startkommando `mobile`. Nur bei genau einem Treffer startet er die Oberfläche per `docker exec` mit der Operator-UID und -GID. Sie verwendet das temporäre Konfigurations- und Statusverzeichnis des laufenden Servers. Fehlender oder mehrdeutiger Dienststatus führt zum Abbruch. Der Aufruf übernimmt keine Containerbereinigung.
+
+`./install.sh --wrapper-only` ersetzt das installierte Skript durch Umbenennen einer neuen Datei im selben Verzeichnis. Ein bereits laufender Wrapper kann seine alte Datei bis zum Ende weiterverwenden.

@@ -16,3 +16,9 @@ Ein separater Offline-Aufruf von OpenCode mit einer synthetischen MCP-Definition
 ## Offene Abnahme
 
 Auf dem Ziel-Mac einen frischen Klon einrichten, den Anbieter anmelden und eine Sitzung anlegen. Mit dem Handy im Tailnet koppeln, eine Anfrage stellen und die konfigurierten MCP-Dienste einzeln prüfen. Nach Strg+C erneut starten und Anmeldung, Sitzung, Modellauswahl und Geräteidentität kontrollieren. Die echte HTTPS-Zertifikatsausstellung, der Zugriff über Mobilfunk, die Erneuerung von Anbieterzugängen und die Arbeit mit persönlichen Daten wurden hier nicht geprüft.
+
+## Nachträgliche Verbindung am 29. Dezember 2026
+
+Der Test `python3 -B tests/test_attach.py` öffnete mit `--attach --continue` die OpenCode-Oberfläche über ein Pseudoterminal im bereits laufenden, netzlosen Testcontainer mit OpenCode 2.6.4. Nach dem Beenden der Oberfläche war der Dienst auf Port 4096 erreichbar und die Prüfsumme seiner Statusdatei unverändert. Ohne Server, bei mehreren passenden Servern und bei widersprüchlichen Optionen brach der Wrapper ab. Die Auswahl einer echten Handy-Sitzung wurde nicht geprüft.
+
+Shellsyntax, Installer-Test und der Pseudoterminaltest des mobilen Starts bestanden. Der Installer-Test prüfte den Austausch des Wrappers ohne Docker-Aufruf und den unveränderten Inhalt der alten Datei.

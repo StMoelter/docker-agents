@@ -22,8 +22,54 @@ unset COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_PROJECT_NAME COMPOSE_PROFILES COMPO
 project="$(printf %s "$AGENT_WORKDIR" | shasum -a 256 | cut -c1-24)"
 export DOCODE_PROJECT="$project"
 compose=(docker compose --env-file /dev/null -p "docode-standalone-$project" -f "$base/compose.yaml")
+if [ "${1:-}" = --attach ]; then
+  shift
+  case "$#:${1:-}" in
+    0:|1:--continue|1:-c) ;;
+    2:--session|2:-s) [ -n "$2" ] || fail 'Sitzungs-ID fehlt.' ;;
+    *) fail 'Aufruf: docode --attach [--continue | --session ID]' ;;
+  esac
+  [ -t 0 ] && [ -t 1 ] || fail 'docode --attach benötigt ein interaktives Terminal.'
+  candidates="$(docker ps -q --no-trunc --filter "label=com.docker.compose.project=docode-standalone-$project" \
+    --filter label=com.docker.compose.service=agent --filter label=docode.invocation)"
+  container=
+  for id in $candidates; do
+    [ "$(docker inspect -f '{{json .Config.Cmd}}' "$id")" = '["mobile"]' ] || continue
+    [ -z "$container" ] || fail 'Mehrere mobile Server in diesem Projekt.'
+    container="$id"
+  done
+  [ -n "$container" ] || fail 'Kein mobiler Server in diesem Verzeichnis. Projekt und docode --tailscale prüfen.'
+  exec docker exec -it --user "$AGENT_UID:$AGENT_GID" \
+    -e "TERM=${TERM:-xterm-256color}" -e "COLORTERM=${COLORTERM-}" \
+    -e "TERM_PROGRAM=${TERM_PROGRAM-}" -e "TERM_PROGRAM_VERSION=${TERM_PROGRAM_VERSION-}" \
+    "$container" bash -ec '
+      shopt -s nullglob
+      files=(/tmp/tmp.*/state/opencode/service.json)
+      if [ "${#files[@]}" != 1 ]; then
+        echo "Kein eindeutiger Dienststatus. Kopplung im Serverterminal prüfen." >&2
+        exit 1
+      fi
+      private_home="${files[0]%/state/opencode/service.json}"
+      export OPENCODE_CONFIG="$private_home/mcp.json"
+      export XDG_CONFIG_HOME="$private_home/config" XDG_STATE_HOME="$private_home/state"
+      node - <<"NODE"
+const fs = require("node:fs");
+try {
+  fs.accessSync(process.env.OPENCODE_CONFIG, fs.constants.R_OK);
+  fs.accessSync(process.env.XDG_CONFIG_HOME + "/opencode/service.json", fs.constants.R_OK);
+  const {pid} = JSON.parse(fs.readFileSync(process.env.XDG_STATE_HOME + "/opencode/service.json"));
+  if (!Number.isSafeInteger(pid) || pid <= 1 || pid === process.pid) throw new Error();
+  process.kill(pid, 0);
+} catch {
+  console.error("OpenCode-Dienst ist noch nicht bereit oder wurde beendet.");
+  process.exit(1);
+}
+NODE
+      exec opencode --auto "$@"
+    ' docode "$@"
+fi
 if [ "${1:-}" != --tailscale ]; then
-  case "${1:-}" in --remote|--attach) fail 'Für den mobilen Zugriff docode --tailscale verwenden.' ;; esac
+  case "${1:-}" in --remote) fail 'Für den mobilen Zugriff docode --tailscale verwenden.' ;; esac
   tty=--interactive
   if [ ! -t 0 ] || [ ! -t 1 ]; then tty=-T; fi
   exec "${compose[@]}" run --rm --no-deps "$tty" agent opencode "$@"

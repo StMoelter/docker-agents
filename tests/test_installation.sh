@@ -21,6 +21,16 @@ STUB
 chmod +x "$temp/bin/docker"
 "$temp/source/install.sh" >/dev/null
 "$temp/source/install.sh" >/dev/null
+installed="$HOME/.local/share/docode-standalone/agent-wrapper"
+ln "$installed" "$temp/old"
+echo '# update' >> "$temp/source/agent-wrapper"
+mv "$temp/bin/docker" "$temp/bin/docker.saved"
+printf '#!/bin/bash\nexit 1\n' > "$temp/bin/docker"
+chmod +x "$temp/bin/docker"
+"$temp/source/install.sh" --wrapper-only >/dev/null
+mv "$temp/bin/docker.saved" "$temp/bin/docker"
+cmp "$temp/old" agent-wrapper
+cmp "$installed" "$temp/source/agent-wrapper"
 cd "$temp/project a"
 echo 'COMPOSE_FILE=missing' > .env
 wrapper="$HOME/.local/bin/docode"

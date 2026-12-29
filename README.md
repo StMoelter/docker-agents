@@ -38,6 +38,27 @@ Das Terminal geöffnet und den Mac wach halten. Strg+C beendet den mobilen Diens
 
 **Zugriffsschutz** – Nur vertraute Projekte und Geräte verwenden. Kopplungscodes und Anmeldelinks geheim halten. Der Agent hat Schreibzugriff auf das Projekt und über den Docker-Socket weitreichenden Zugriff auf den Mac. Der Container schützt den Mac nicht vor Agentenbefehlen.
 
+## Vom zweiten Terminal aus mitarbeiten
+
+Das Terminal mit `docode --tailscale` geöffnet lassen. Auf demselben Mac im gleichen Projektverzeichnis ein zweites Terminal öffnen und einen der folgenden Befehle wählen.
+
+```sh
+docode --attach --continue
+docode --attach
+docode --attach --session SESSION_ID
+```
+
+`--continue` öffnet die zuletzt verwendete Sitzung. Bei mehreren Sitzungen mit `docode --attach` über `/sessions` die Sitzung vom Handy auswählen oder ihre ID mit `--session` angeben. Die zusätzliche Oberfläche läuft mit `--auto`. Wenn du sie beendest, bleibt der mobile Dienst aktiv.
+
+Bei einer bestehenden Standalone-Installation lässt sich diese Funktion während des laufenden Betriebs nachrüsten. Im Klon von docker-agents ausführen.
+
+```sh
+git pull --ff-only
+./install.sh --wrapper-only
+```
+
+Danach ins ursprüngliche Projektverzeichnis wechseln. Der laufende Server braucht weder einen Imagewechsel noch eine neue Kopplung.
+
 ## Wartung
 
 Für Updates im Klon `git pull --ff-only` und `./install.sh` ausführen. Änderungen der Schlüssel greifen schon beim nächsten Start. Laufende Sitzungen vorher regulär beenden, falls sie neue Einstellungen übernehmen sollen. Es gibt keinen automatischen Updateauftrag.
@@ -51,12 +72,13 @@ for f in agent-wrapper install.sh entrypoint.sh tests/*.sh; do bash -n "$f" || e
 bash tests/test_installation.sh
 python3 -B tests/test_mobile.py
 docker build -t docker-agents-opencode:standalone .
+python3 -B tests/test_attach.py
 bash tests/test_compose.sh
 bash tests/test_runtime.sh
 bash tests/test_tailscale.sh
 ```
 
-Python wird nur für den Pseudoterminaltest benötigt. Details stehen in [Architektur](docs/architecture.md) und [Prüfnachweisen](docs/verification.md).
+Python wird nur für die Pseudoterminaltests benötigt. Details stehen in [Architektur](docs/architecture.md) und [Prüfnachweisen](docs/verification.md).
 
 ## Lizenz und KI-Hinweis
 
