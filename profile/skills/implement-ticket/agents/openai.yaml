@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pflegepraxis – Ticket umsetzen"
+  short_description: "Ein CRE-Ticket vom Backlog bis zum Merge bearbeiten"
+  default_prompt: "Bearbeite mit $implement-ticket das nächste freie Pflegepraxis-Ticket bis zum Merge in development."

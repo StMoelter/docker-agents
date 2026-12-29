@@ -1,0 +1,4 @@
+interface:
+  display_name: "Refinement"
+  short_description: "Tickets in Linear umsetzbar verfeinern"
+  default_prompt: "Nutze $refinement, um das Linear-Ticket NEX-123 zu verfeinern."

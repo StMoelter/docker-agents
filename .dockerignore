@@ -6,3 +6,17 @@
 !mcp/package.json
 !mcp/package-lock.json
 !mcp/configuration.mjs
+!profile/
+!profile/agents/
+!profile/agents/*.md
+!profile/skills/
+!profile/skills/**
+!profile/AGENTS.md
+!profile/default-model.json
+!profile/archify.tar.gz
+!profile/superpowers.tar.gz
+**/.env*
+**/.git
+**/node_modules
+**/*.db*
+**/*.sqlite*

@@ -38,6 +38,14 @@ Das Terminal geöffnet und den Mac wach halten. Strg+C beendet den mobilen Diens
 
 **Zugriffsschutz** – Nur vertraute Projekte und Geräte verwenden. Kopplungscodes und Anmeldelinks geheim halten. Der Agent hat Schreibzugriff auf das Projekt und über den Docker-Socket weitreichenden Zugriff auf den Mac. Der Container schützt den Mac nicht vor Agentenbefehlen.
 
+## Skills und Agenten
+
+Das Image enthält die fünf Skills `implement-ticket`, `refinement`, `goal-to-linear-backlog`, `archify` und `typesafe-ai` sowie elf Superpowers-Skills. Für ein Pflegepraxis-Ticket den Hauptagenten `implement-ticket` auswählen und den Auftrag mit Ticketnummer erteilen. Die neun weiteren Rollen sind Unteragenten. Die globalen Review-Regeln gelten auch im Container. Projektbezogene Skills können weiterhin unter `.opencode/skills` liegen.
+
+Für die erste Modellauswahl ist `deepseek/deepseek-flash` mit Variante `high` hinterlegt. Die Agenten verwenden eigene Vorgaben für `subq` und `opencode-go`. Die benötigten Anbieter im Projekt mit `docode auth login` anmelden. Bei fehlendem Zugang zu einem Modell kann die betreffende Rolle nicht arbeiten. Die MCP-Schlüssel ersetzen diese Anmeldung nicht.
+
+Bei einem Update im Klon `git pull --ff-only && ./install.sh` ausführen. Anschließend den bisherigen Server im ursprünglichen Terminal mit Strg+C beenden, im Projekt `docode --tailscale` neu starten und das Handy neu koppeln. Das Profil gehört zum Image. Ein reines Wrapper-Update genügt dafür nicht.
+
 ## Vom zweiten Terminal aus mitarbeiten
 
 Das Terminal mit `docode --tailscale` geöffnet lassen. Auf demselben Mac im gleichen Projektverzeichnis ein zweites Terminal öffnen und einen der folgenden Befehle wählen.
@@ -75,6 +83,7 @@ docker build -t docker-agents-opencode:standalone .
 python3 -B tests/test_attach.py
 bash tests/test_compose.sh
 bash tests/test_runtime.sh
+bash tests/test_profile.sh
 bash tests/test_tailscale.sh
 ```
 
@@ -82,4 +91,4 @@ Python wird nur für die Pseudoterminaltests benötigt. Details stehen in [Archi
 
 ## Lizenz und KI-Hinweis
 
-StMoelter veröffentlicht die mit OpenAI-Modellen erstellten Projektdateien unter der [MIT-Lizenz](LICENSE). Für Images, Programme und npm-Abhängigkeiten gelten die jeweiligen Lizenzen.
+StMoelter veröffentlicht die mit OpenAI-Modellen erstellten Projektdateien unter der [MIT-Lizenz](LICENSE). Für Images, Programme, übernommene Skills und npm-Abhängigkeiten gelten die jeweiligen Lizenzen. Die Lizenztexte für Archify und Superpowers liegen in den jeweiligen Quellarchiven, der für TypeSafe AI im Skill-Verzeichnis.

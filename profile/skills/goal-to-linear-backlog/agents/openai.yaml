@@ -1,0 +1,4 @@
+interface:
+  display_name: "Goal to Linear Backlog"
+  short_description: "Turn goals into a Linear backlog"
+  default_prompt: "Use $goal-to-linear-backlog to turn this goal into an implementation-ready Linear backlog:"

@@ -22,6 +22,14 @@ runtime="$(mktemp -d)"
 export XDG_CONFIG_HOME="$runtime/config" XDG_STATE_HOME="$runtime/state"
 export OPENCODE_CONFIG="$runtime/mcp.json"
 mkdir -p "$XDG_CONFIG_HOME/opencode" "$XDG_STATE_HOME/opencode" "$HOME/state"
+profile=/opt/docker-agents/profile
+for item in skills agents AGENTS.md; do
+  ln -s "$profile/$item" "$XDG_CONFIG_HOME/opencode/$item"
+done
+if [ ! -e "$HOME/state/model.json" ]; then
+  cp -n "$profile/default-model.json" "$HOME/state/model.json"
+  chmod 600 "$HOME/state/model.json"
+fi
 ln -s "$HOME/state/model.json" "$XDG_STATE_HOME/opencode/model.json"
 node /opt/docker-agents/mcp/configuration.mjs
 case "${1:-}" in

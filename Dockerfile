@@ -10,10 +10,15 @@ RUN cd /opt/docker-agents/mcp && npm ci --omit=dev --ignore-scripts --no-audit -
 COPY mcp/configuration.mjs /opt/docker-agents/mcp/configuration.mjs
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/ /usr/local/libexec/docker/cli-plugins/
-COPY --chmod=755 entrypoint.sh /usr/local/bin/agent-entrypoint
 ARG OPENCODE_VERSION=2.6.4
 RUN npm install --global --omit=dev "@opencode/cli@${OPENCODE_VERSION}" \
     && npm cache clean --force
+COPY --chmod=755 entrypoint.sh /usr/local/bin/agent-entrypoint
+COPY profile/agents/ /opt/docker-agents/profile/agents/
+COPY profile/skills/ /opt/docker-agents/profile/skills/
+COPY profile/AGENTS.md profile/default-model.json /opt/docker-agents/profile/
+ADD profile/archify.tar.gz profile/superpowers.tar.gz /opt/docker-agents/profile/skills/
+RUN chmod -R a+rX,a-w /opt/docker-agents/profile
 COPY LICENSE /opt/docker-agents/LICENSE
 ENV LANG=C.UTF-8 SHELL=/bin/bash
 ENTRYPOINT ["/usr/local/bin/agent-entrypoint"]

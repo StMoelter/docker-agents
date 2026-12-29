@@ -28,11 +28,13 @@ opencode --version
 echo marker > "$HOME/marker"
 opencode --standalone session list >/dev/null
 node --no-warnings /check.mjs seed
+echo "{}" > "$HOME/state/model.json"
 '
 echo '' > "$temp/keys"
 "${run[@]}" --rm -v "$name-b:/opt/docode" "$image" bash -ec 'test ! -e "$HOME/marker"; opencode --standalone session list >/dev/null; node --no-warnings /check.mjs empty'
 "${run[@]}" --rm -v "$name:/opt/docode" "$image" bash -ec '
 test -f "$HOME/marker"
+test "$(cat "$HOME/state/model.json")" = "{}"
 node --no-warnings /check.mjs verify
 test -s "$HOME/.local/share/opencode/opencode.db"
 ! grep -q offline-fixture "$OPENCODE_CONFIG"
@@ -43,5 +45,17 @@ for i in {1..30}; do
   sleep 1
 done
 docker exec "$name" curl -s -o /dev/null http://127.0.0.1:4096
+# HTTP antwortet bereits während der Kopplung. Erst der Node-Wächter beendet den Start.
+docker exec "$name" bash -ec '
+for i in {1..30}; do
+  children=( $(cat /proc/1/task/1/children) )
+  if [ "$(cat /proc/${children[0]}/comm)" = node ]; then exit 0; fi
+  sleep 1
+done
+exit 1'
 docker kill --signal INT "$name" >/dev/null
-test "$(docker wait "$name")" = 130
+for i in {1..15}; do
+  if [ "$(docker inspect -f '{{.State.Running}}' "$name")" = false ]; then break; fi
+  sleep 1
+done
+test "$(docker inspect -f '{{.State.ExitCode}}' "$name")" = 130

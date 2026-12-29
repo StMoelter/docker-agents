@@ -20,3 +20,11 @@ Der Wrapper kennzeichnet die Container mit einer Aufruf-ID. Bei regulärem Ende 
 Für `docode --attach` sucht der Wrapper nach laufenden Agenten des Compose-Projekts mit Aufruf-ID und Startkommando `mobile`. Nur bei genau einem Treffer startet er die Oberfläche per `docker exec` mit der Operator-UID und -GID. Sie verwendet das temporäre Konfigurations- und Statusverzeichnis des laufenden Servers. Fehlender oder mehrdeutiger Dienststatus führt zum Abbruch. Der Aufruf übernimmt keine Containerbereinigung.
 
 `./install.sh --wrapper-only` ersetzt das installierte Skript durch Umbenennen einer neuen Datei im selben Verzeichnis. Ein bereits laufender Wrapper kann seine alte Datei bis zum Ende weiterverwenden.
+
+## Eingebautes OpenCode-Profil
+
+Das Verzeichnis `profile` enthält die veröffentlichten Anweisungen, Agentendefinitionen und Skills. Die Archive `archify.tar.gz` und `superpowers.tar.gz` enthalten die jeweiligen lokalen Quellstände einschließlich Lizenzen und Hilfsdateien. Der Export enthält reguläre Dateien mit normalisierten Rechten und Zeitstempeln. Der absolute macOS-Alias für den bereits vorhandenen Skill `subagent-driven-development` wurde ausgelassen.
+
+Docker entpackt die Archive beim Build. Die Inhalte unter `/opt/docker-agents/profile` gehören root und sind schreibgeschützt. Jeder Start verlinkt Skills, Agenten und globale Regeln im temporären OpenCode-Konfigurationsverzeichnis. Die Oberfläche über `--attach` nutzt dasselbe Verzeichnis. So erreichen Änderungen am Image auch bestehende Projektvolumes. Die Startvorgabe für das Modell wird nur bei fehlender Modelldatei ins Projektvolume kopiert. Die Anmeldungen bleiben projektbezogen.
+
+Der Git-Helfer des Skills `implement-ticket` wird pro autorisiertem Git-Aufruf ausgewählt. Er liest den GitLab-Token aus der eingebundenen MCP-Datei und prüft HTTPS, gitlab.com, den genauen Pflegepraxis-Repositorypfad und den Benutzernamen. Er speichert keine Anmeldedaten. Die Git-Konfiguration des Mac bleibt unverändert. Historische GitLab-Nachweise in den Skill-Referenzen gelten nicht als Abnahme dieser Installation.
